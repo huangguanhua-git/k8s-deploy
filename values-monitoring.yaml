@@ -1,0 +1,54 @@
+# kube-prometheus-stack 自定义配置 (部署后按需修改, 尤其 admin 密码)
+# 数据持久化: 使用 local-path StorageClass (节点本地盘, 04 脚本自动部署)
+
+grafana:
+  adminPassword: "admin123"
+  # 用 11.x 稳定版 (13.x 的 SQLite 迁移有 bug, 全新库也会报 no such column)
+  image:
+    tag: "11.2.0"
+  service:
+    type: NodePort
+    nodePort: 30300
+  persistence:
+    enabled: true
+    storageClassName: local-path
+    size: 5Gi
+  ingress:
+    enabled: false
+
+prometheus:
+  prometheusSpec:
+    retention: 15d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+  service:
+    type: NodePort
+    nodePort: 30301
+
+alertmanager:
+  alertmanagerSpec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 2Gi
+  service:
+    type: NodePort
+    nodePort: 30302
+
+kube-state-metrics:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+  tolerations:
+    - operator: Exists

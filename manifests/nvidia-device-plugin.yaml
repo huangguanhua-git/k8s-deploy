@@ -1,0 +1,51 @@
+# ============================================================
+# 可选: NVIDIA k8s-device-plugin (让 k8s 调度 GPU 资源, 用于跑 GPU 工作负载)
+# 仅监控 GPU 不需要它; 需要跑 GPU 容器时再部署:
+#   kubectl apply -f nvidia-device-plugin.yaml
+# 前置: 节点已装 NVIDIA 驱动 + nvidia-container-toolkit (03 脚本), 已打 gpu=true 标签
+# ============================================================
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: nvidia-device-plugin-daemonset
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      name: nvidia-device-plugin-ds
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        name: nvidia-device-plugin-ds
+    spec:
+      tolerations:
+        - operator: Exists
+      nodeSelector:
+        gpu: "true"
+      containers:
+        - name: nvidia-device-plugin-ctr
+          image: nvcr.io/nvidia/k8s-device-plugin:v0.15.0
+          env:
+            - name: NVIDIA_VISIBLE_DEVICES
+              value: all
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: utility
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: device-plugin
+              mountPath: /var/lib/kubelet/device-plugins
+            - name: nvidia-driver
+              mountPath: /var/lib/nvidia
+              readOnly: true
+      volumes:
+        - name: device-plugin
+          hostPath:
+            path: /var/lib/kubelet/device-plugins
+        - name: nvidia-driver
+          hostPath:
+            path: /var/lib/nvidia
