@@ -1,0 +1,4 @@
+{
+  "name": "k8s-deploy toolkit",
+  "install": "./.cursor/install.sh"
+}
